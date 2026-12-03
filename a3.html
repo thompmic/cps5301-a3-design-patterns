@@ -1,0 +1,155 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A3 Design Patterns – Thompson</title>
+<style>
+  @page { size: letter; margin: 0.35in 0.45in; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.18; color: #111; }
+  .name { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5pt; font-weight: bold; margin-bottom: 2px; }
+  .sub { font-size: 10pt; font-weight: normal; color: #444; }
+  h1 { font-size: 13pt; margin: 0 0 5px; text-align: center; }
+  h2 { font-size: 11pt; margin: 7px 0 2px; padding-top: 4px; border-top: 1.5px solid #333; }
+  p { margin: 0 0 3px; }
+  .pat { display: grid; grid-template-columns: 1fr 345px; gap: 12px; align-items: start; }
+  ol { margin: 0 0 2px; padding-left: 16px; }
+  li { margin: 0; }
+  code { font-family: inherit; font-size: 10pt; color: #0b3d91; }
+  .ai { font-size: 10pt; color: #333; margin-top: 5px; border-top: 1px solid #999; padding-top: 3px; }
+  svg text { font-family: Arial, Helvetica, sans-serif; font-size: 14px; }
+  svg .n { font-weight: bold; }
+  svg .r { font-style: italic; fill: #444; }
+  svg .lbl { fill: #0b3d91; }
+</style>
+</head>
+<body>
+
+<div class="name"><span>Michael Thompson</span><span class="sub">CPS-5301 Advanced Software Engineering · Fall 2026</span></div>
+<h1>Assignment 3: Design Patterns for Keanu’s Candy</h1>
+
+<p><b>Selected feature: the shopping cart.</b> I chose it to continue US-04, the cart story I owned in our Assignment 2 backlog.
+A logged-in customer browsing Keanu’s Candy online adds candies to the cart, changes quantities, or removes items.
+Each time, my design prices every line with that candy’s pricing rule (regular, the 3-for-2 bundle deal, or by weight for bulk candy, the way real candy stores like IT’SUGAR at the American Dream mall sell pick-and-mix)
+and immediately updates the cart icon, the order summary, and any low-stock warning.</p>
+
+<h2>Pattern 1: Strategy (pricing each cart line)</h2>
+<div class="pat">
+<div>
+<p><b>Why it fits.</b> Keanu’s Candy prices candies in different ways, and the owners keep adding promotions. Without Strategy,
+my <code>ShoppingCart</code> would need one <code>lineTotal()</code> with an if/elif chain on the pricing type. I would have to edit and retest
+<code>ShoppingCart</code> for every new promotion (say a Halloween sale), and copy the same chain into the in-store counter machine.</p>
+<p><b>How it works.</b> In my design, <code>PricingStrategy</code> is the strategy interface with one method, <code>price(unitPrice, qty)</code>.
+<code>RegularPricing</code>, <code>BundlePricing</code> (every 3rd bundle candy free, <code>BUNDLE_SIZE = 3</code>) and <code>WeightPricing</code> are the concrete strategies.
+<code>CartItem</code> is the context: it holds the strategy the catalog gave its candy and calls it without knowing which one it is.
+<code>ShoppingCart</code> only adds up the line totals, so a new promotion is just one new class.</p>
+<p><b>One request.</b></p>
+<ol>
+<li>The customer sets gummy bears to 3 on <code>CartPage</code>.</li>
+<li><code>CartPage</code> calls <code>cart.updateQty(item, 3)</code>.</li>
+<li><code>ShoppingCart</code> sets the quantity and calls <code>item.lineTotal()</code>.</li>
+<li><code>CartItem</code> calls <code>strategy.price(1.99, 3)</code>.</li>
+<li><code>BundlePricing</code> charges for 3 − 3 // 3 = 2 bags and returns $3.98 for the subtotal.</li>
+</ol>
+</div>
+<svg width="345" height="372" viewBox="0 0 345 372">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker>
+    <marker id="t" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#fff" stroke="#111"/></marker>
+  </defs>
+  <rect x="35" y="1" width="150" height="40" rx="4" fill="#f4f4f4" stroke="#111" stroke-dasharray="5,3"/>
+  <text x="110" y="18" text-anchor="middle" class="n">CartPage</text>
+  <text x="110" y="35" text-anchor="middle" class="r">web page (outside)</text>
+  <line x1="110" y1="41" x2="110" y2="78" stroke="#111" marker-end="url(#a)"/>
+  <text x="120" y="64" class="lbl">updateQty(item, 3)</text>
+  <rect x="35" y="79" width="150" height="40" rx="4" fill="#fff" stroke="#111"/>
+  <text x="110" y="96" text-anchor="middle" class="n">ShoppingCart</text>
+  <text x="110" y="113" text-anchor="middle" class="r">client</text>
+  <line x1="110" y1="119" x2="110" y2="156" stroke="#111" marker-end="url(#a)"/>
+  <text x="120" y="142" class="lbl">lineTotal()</text>
+  <rect x="35" y="157" width="150" height="40" rx="4" fill="#fff" stroke="#111"/>
+  <text x="110" y="174" text-anchor="middle" class="n">CartItem</text>
+  <text x="110" y="191" text-anchor="middle" class="r">context</text>
+  <line x1="110" y1="197" x2="110" y2="234" stroke="#111" marker-end="url(#a)"/>
+  <text x="120" y="220" class="lbl">price(1.99, 3) → 3.98</text>
+  <rect x="35" y="235" width="150" height="40" rx="4" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="110" y="252" text-anchor="middle" class="n">PricingStrategy</text>
+  <text x="110" y="269" text-anchor="middle" class="r">strategy interface</text>
+  <line x1="110" y1="299" x2="110" y2="276" stroke="#111" marker-end="url(#t)"/>
+  <line x1="58" y1="299" x2="288" y2="299" stroke="#111"/>
+  <line x1="58" y1="299" x2="58" y2="318" stroke="#111"/>
+  <line x1="173" y1="299" x2="173" y2="318" stroke="#111"/>
+  <line x1="288" y1="299" x2="288" y2="318" stroke="#111"/>
+  <text x="196" y="292" class="lbl">implements price()</text>
+  <rect x="1" y="318" width="114" height="52" rx="4" fill="#fff" stroke="#111"/>
+  <text x="58" y="340" text-anchor="middle" class="n">RegularPricing</text>
+  <text x="58" y="359" text-anchor="middle" class="r">concrete</text>
+  <rect x="120" y="318" width="106" height="52" rx="4" fill="#fff" stroke="#111"/>
+  <text x="173" y="340" text-anchor="middle" class="n">BundlePricing</text>
+  <text x="173" y="359" text-anchor="middle" class="r">concrete</text>
+  <rect x="231" y="318" width="113" height="52" rx="4" fill="#fff" stroke="#111"/>
+  <text x="288" y="340" text-anchor="middle" class="n">WeightPricing</text>
+  <text x="288" y="359" text-anchor="middle" class="r">concrete</text>
+</svg>
+</div>
+
+<h2>Pattern 2: Observer (keeping the page in sync with the cart)</h2>
+<div class="pat">
+<div>
+<p><b>Why it fits.</b> Several parts of the site must react when the cart changes: the cart icon’s item count, the order summary,
+and a low-stock warning. Without Observer, my <code>ShoppingCart</code> would call <code>badge.refresh()</code>, <code>summary.refresh()</code> and
+<code>stockWarning.check()</code> itself. The cart would depend directly on every UI class, and I would have to edit it again for each new display
+(a free-shipping bar, the in-store kiosk screen).</p>
+<p><b>How it works.</b> In my design, <code>ShoppingCart</code> is the subject: it keeps a list of observers through <code>subscribe(o)</code> / <code>unsubscribe(o)</code>
+and calls <code>notify()</code> after every change. <code>CartObserver</code> is the observer interface with <code>onCartChanged(cart)</code>.
+<code>CartIconBadge</code>, <code>OrderSummaryPanel</code> and <code>StockWarning</code> are the concrete observers; each one subscribes when the page loads.</p>
+<p><b>One request.</b></p>
+<ol>
+<li>The customer clicks “Add to cart” for a chocolate bar on <code>CandyDetailPage</code>.</li>
+<li>The page calls <code>cart.addItem(candy, 1)</code>.</li>
+<li><code>ShoppingCart</code> adds the line, then <code>notify()</code> calls <code>onCartChanged(cart)</code> on each observer.</li>
+<li><code>CartIconBadge</code> shows the new count and <code>OrderSummaryPanel</code> the new subtotal (priced by Pattern 1).</li>
+<li><code>StockWarning</code> calls <code>inventory.getStock(candy)</code>, gets 2, and shows “Only 2 left.”</li>
+</ol>
+</div>
+<svg width="345" height="372" viewBox="0 0 345 372">
+  <rect x="35" y="1" width="150" height="40" rx="4" fill="#f4f4f4" stroke="#111" stroke-dasharray="5,3"/>
+  <text x="110" y="18" text-anchor="middle" class="n">CandyDetailPage</text>
+  <text x="110" y="35" text-anchor="middle" class="r">web page (outside)</text>
+  <line x1="110" y1="41" x2="110" y2="78" stroke="#111" marker-end="url(#a)"/>
+  <text x="120" y="64" class="lbl">addItem(candy, 1)</text>
+  <rect x="35" y="79" width="150" height="40" rx="4" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="110" y="96" text-anchor="middle" class="n">ShoppingCart</text>
+  <text x="110" y="113" text-anchor="middle" class="r">subject</text>
+  <line x1="110" y1="119" x2="110" y2="156" stroke="#111" marker-end="url(#a)"/>
+  <text x="120" y="142" class="lbl">notify() → onCartChanged(cart)</text>
+  <rect x="35" y="157" width="150" height="40" rx="4" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="110" y="174" text-anchor="middle" class="n">CartObserver</text>
+  <text x="110" y="191" text-anchor="middle" class="r">observer interface</text>
+  <line x1="110" y1="221" x2="110" y2="198" stroke="#111" marker-end="url(#t)"/>
+  <line x1="54" y1="221" x2="290" y2="221" stroke="#111"/>
+  <line x1="54" y1="221" x2="54" y2="240" stroke="#111"/>
+  <line x1="171" y1="221" x2="171" y2="240" stroke="#111"/>
+  <line x1="290" y1="221" x2="290" y2="240" stroke="#111"/>
+  <text x="196" y="214" class="lbl">implements</text>
+  <rect x="1" y="240" width="106" height="52" rx="4" fill="#fff" stroke="#111"/>
+  <text x="54" y="262" text-anchor="middle" class="n">CartIconBadge</text>
+  <text x="54" y="281" text-anchor="middle" class="r">concrete</text>
+  <rect x="111" y="240" width="120" height="52" rx="4" fill="#fff" stroke="#111"/>
+  <text x="171" y="262" text-anchor="middle" class="n">OrderSummary-</text>
+  <text x="171" y="279" text-anchor="middle" class="n">Panel</text>
+  <rect x="235" y="240" width="109" height="52" rx="4" fill="#fff" stroke="#111"/>
+  <text x="288" y="262" text-anchor="middle" class="n">StockWarning</text>
+  <text x="288" y="281" text-anchor="middle" class="r">concrete</text>
+  <line x1="288" y1="292" x2="288" y2="329" stroke="#111" marker-end="url(#a)"/>
+  <text x="280" y="315" text-anchor="end" class="lbl">getStock(candy) → 2</text>
+  <rect x="160" y="330" width="184" height="40" rx="4" fill="#f4f4f4" stroke="#111" stroke-dasharray="5,3"/>
+  <text x="252" y="347" text-anchor="middle" class="n">InventoryService</text>
+  <text x="252" y="364" text-anchor="middle" class="r">staff inventory (outside)</text>
+</svg>
+</div>
+
+<div class="ai">Dashed boxes are parts of Keanu’s Candy outside the pattern. <b>AI use:</b> I used Claude (Anthropic) to suggest pattern options and to help me clarify the wording, structure, and layout of the diagrams. I chose the feature and the design, reviewed everything, and am responsible for it.</div>
+
+</body>
+</html>
